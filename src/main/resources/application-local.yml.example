@@ -1,0 +1,10 @@
+# 复制本文件为 application-local.yml 并填入你本地的真实密码与 API Key（application-local.yml 已被 .gitignore 忽略）
+spring:
+  datasource:
+    password: your_mysql_password_here
+
+flashlink:
+  ai:
+    base-url: https://api.deepseek.com
+    api-key: your_deepseek_api_key_here
+    model: deepseek-chat

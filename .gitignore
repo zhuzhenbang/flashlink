@@ -1,0 +1,13 @@
+# Maven build output
+target/
+
+# IDE files
+.idea/
+*.iml
+.vscode/
+*.log
+.DS_Store
+Thumbs.db
+
+# Local secrets (NEVER commit real passwords or API keys!)
+src/main/resources/application-local.yml

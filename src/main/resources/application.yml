@@ -1,0 +1,39 @@
+server:
+  port: 8080
+
+spring:
+  application:
+    name: flashlink
+  config:
+    import: optional:classpath:application-local.yml
+  output:
+    ansi:
+      enabled: ALWAYS
+  datasource:
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    url: jdbc:mysql://127.0.0.1:3306/flashlink?useUnicode=true&characterEncoding=utf-8&serverTimezone=Asia/Shanghai
+    username: root
+    # 真实密码请写在 application-local.yml（已被 .gitignore 忽略）或环境变量 MYSQL_PASSWORD
+    password: ${MYSQL_PASSWORD:root}
+  data:
+    redis:
+      host: 127.0.0.1
+      port: 6379
+      database: 0
+
+mybatis-plus:
+  configuration:
+    map-underscore-to-camel-case: true
+    log-impl: org.apache.ibatis.logging.stdout.StdOutImpl
+
+logging:
+  charset:
+    console: UTF-8
+  pattern:
+    console: "%clr(%d{HH:mm:ss.SSS}){faint} %clr([%-5level]) %clr([%t]){magenta} %clr(%logger{30}){cyan} %clr(:){faint} %m%n%wEx"
+
+rocketmq:
+  name-server: 127.0.0.1:9876
+  producer:
+    group: flashlink-producer-group
+    send-message-timeout: 3000
