@@ -37,48 +37,34 @@ public class LinkAccessEventConsumer implements RocketMQListener<LinkAccessEvent
     @Override
     @Transactional(rollbackFor = Exception.class)
     public void onMessage(LinkAccessEventDTO event) {
-        // TODO (Day 4 - 请你亲手实现) 1. Redis 快速幂等拦截（第一道防线）：
-        // 拼出 idempotentKey = String.format(RedisKeyConstant.MQ_IDEMPOTENT_KEY,
-        // event.getMsgId());
+        // 1. Redis 快速幂等拦截
         String idempotentKey = String.format(RedisKeyConstant.MQ_IDEMPOTENT_KEY, event.getMsgId());
-        // 调用 stringRedisTemplate.opsForValue().setIfAbsent(idempotentKey, "1",
-        // RedisKeyConstant.MQ_IDEMPOTENT_TTL_MINUTES, TimeUnit.MINUTES);
         Boolean acquired = stringRedisTemplate.opsForValue().setIfAbsent(idempotentKey, "1",
                 RedisKeyConstant.MQ_IDEMPOTENT_TTL_MINUTES, TimeUnit.MINUTES);
-        // 若 Boolean.FALSE.equals(acquired)，说明短时间内重复消费，打印日志直接 return！
         if (Boolean.FALSE.equals(acquired)) {
             log.warn("重复消费告警，msgId={}", event.getMsgId());
             return;
         }
-        // TODO (Day 4 - 请你亲手实现) 2. 在 try { ... } 中落库并累加 PV：
-        // 调用下方辅助方法 buildLogEntity(event) 构造 LinkAccessLogDO，执行
-        // linkAccessLogMapper.insert(logEntity);
+        // 2. 落库并原子累加 PV
         try {
             LinkAccessLogDO logEntity = buildLogEntity(event);
             linkAccessLogMapper.insert(logEntity);
-            // TODO (Day 4 - 请你亲手实现) 4. 插入成功后调用
-            // shortLinkMapper.incrementPv(event.getShortCode()); 原子累加 PV；
             shortLinkMapper.incrementPv(event.getShortCode());
         } catch (DuplicateKeyException e) {
-            // TODO (Day 4 - 请你亲手实现) 3. 捕获 DuplicateKeyException（第二道防线：MySQL 唯一索引
-            // uk_msg_id）：
-            // 若命中唯一索引冲突，说明历史已消费过（哪怕 Redis 幂等 Key 过期了），打印重复消费告警并直接 return（不要抛出异常，也不要累加 PV）！
+            // MySQL 唯一索引兜底幂等
             log.warn("重复消费告警，msgId={}", event.getMsgId());
             return;
         } catch (Exception e) {
-            // 若捕获到其他异常 Exception e：
-            // 务必先执行 stringRedisTemplate.delete(idempotentKey) 删除 Redis 幂等标记（否则 MQ 重试会被自己的幂等
-            // Key 误拦截！），
-            // 然后再 throw e 让 Spring 事务回滚并触发 RocketMQ 自动重试！
+            // 非幂等异常删除 Redis 标记，避免阻塞 MQ 重试
             stringRedisTemplate.delete(idempotentKey);
             throw e;
         }
 
-        log.debug("收到短链访问事件（待实现幂等落库与 PV 累加）：{}", event);
+        log.debug("短链访问事件消费完成：shortCode={}, msgId={}", event.getShortCode(), event.getMsgId());
     }
 
     /**
-     * 辅助方法：将 MQ 事件对象转换为数据库实体（已帮你写好，Step 2 直接调用）
+     * 辅助方法：将 MQ 事件对象转换为数据库实体
      */
     private LinkAccessLogDO buildLogEntity(LinkAccessEventDTO event) {
         LocalDateTime accessTime = LocalDateTime.ofInstant(

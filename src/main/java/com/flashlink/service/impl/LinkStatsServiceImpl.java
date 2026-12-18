@@ -43,12 +43,7 @@ public class LinkStatsServiceImpl implements LinkStatsService {
         LocalDateTime startTime = LocalDateTime.now().minusDays(days);
         long startMs = System.currentTimeMillis();
 
-        // TODO (Day 5 - 请你亲手实现) 1. 使用 CompletableFuture.supplyAsync(..., statsExecutor)
-        // 并行发起 4 个统计查询：
-        // - pvUvFuture: linkAccessLogMapper.selectPvUv(shortCode, startTime)
-        // - osFuture: linkAccessLogMapper.selectOsStats(shortCode, startTime)
-        // - browserFuture: linkAccessLogMapper.selectBrowserStats(shortCode, startTime)
-        // - topIpsFuture: linkAccessLogMapper.selectTopIps(shortCode, startTime)
+        // 1. 并行发起 4 个统计查询
         CompletableFuture<PvUvSummaryDTO> pvUvFuture = CompletableFuture.supplyAsync(() -> {
             log.info("并行查询 PV/UV 汇总，当前线程={}", Thread.currentThread().getName());
             return linkAccessLogMapper.selectPvUv(shortCode, startTime);
@@ -65,33 +60,24 @@ public class LinkStatsServiceImpl implements LinkStatsService {
             log.info("并行查询 Top IP 分布，当前线程={}", Thread.currentThread().getName());
             return linkAccessLogMapper.selectTopIps(shortCode, startTime);
         }, statsExecutor);
-        // TODO (Day 5 - 请你亲手实现) 2. 使用 CompletableFuture.allOf(pvUvFuture, osFuture,
-        // browserFuture, topIpsFuture)
-        // 调用 .get(3, TimeUnit.SECONDS) 等待全部完成并做超时控制：
+        // 2. 等待全部完成并做超时控制
         try {
             CompletableFuture.allOf(pvUvFuture, osFuture, browserFuture, topIpsFuture)
                     .get(3, TimeUnit.SECONDS);
         } catch (InterruptedException e) {
-            // - 捕获 InterruptedException -> 恢复中断标记 Thread.currentThread().interrupt() 并抛出异常
             Thread.currentThread().interrupt();
             throw new RuntimeException("统计查询被中断", e);
         } catch (TimeoutException | ExecutionException e) {
-            // - 捕获 TimeoutException / ExecutionException -> 打 error 日志并抛出
-            // RuntimeException("统计查询超时或异常")
             log.error("并发统计查询异常：shortCode={}", shortCode, e);
             throw new RuntimeException("统计查询超时或异常", e);
         }
 
-        // TODO (Day 5 - 请你亲手实现) 3. 调用各 Future 的 .join() 取出结果（注意 pvUv 可能为 null，pv/uv
-        // 需判空兜底为 0L），
+        // 3. 汇总结果并返回
         PvUvSummaryDTO pvUv = pvUvFuture.join();
         List<MetricCountDTO> osStats = osFuture.join();
         List<MetricCountDTO> browserStats = browserFuture.join();
         List<MetricCountDTO> topIps = topIpsFuture.join();
 
-        // 组装并返回 LinkStatsRespDTO（记录 costMs = System.currentTimeMillis() - startMs）！
-
-        // 临时编译占位（写完上面 3 步后替换掉这个占位 return）
         return LinkStatsRespDTO.builder()
                 .shortCode(shortCode)
                 .days(days)

@@ -37,3 +37,9 @@ rocketmq:
   producer:
     group: flashlink-producer-group
     send-message-timeout: 3000
+
+flashlink:
+  ai:
+    base-url: https://api.deepseek.com
+    api-key: ${AI_API_KEY:}
+    model: deepseek-chat
