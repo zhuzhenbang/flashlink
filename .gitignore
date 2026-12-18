@@ -11,3 +11,6 @@ Thumbs.db
 
 # Local secrets (NEVER commit real passwords or API keys!)
 src/main/resources/application-local.yml
+
+# JMeter benchmark outputs
+benchmark/results/

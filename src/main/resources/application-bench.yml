@@ -1,0 +1,18 @@
+server:
+  tomcat:
+    threads:
+      max: 200
+
+spring:
+  datasource:
+    hikari:
+      maximum-pool-size: 50
+
+mybatis-plus:
+  configuration:
+    log-impl: org.apache.ibatis.logging.nologging.NoLoggingImpl
+
+logging:
+  level:
+    root: WARN
+    com.flashlink: WARN
