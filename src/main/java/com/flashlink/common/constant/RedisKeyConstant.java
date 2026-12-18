@@ -47,4 +47,14 @@ public class RedisKeyConstant {
      * 滑动窗口限流 Key：flashlink:ratelimit:{biz}:{identifier}
      */
     public static final String RATE_LIMIT_KEY = "flashlink:ratelimit:%s:%s";
+
+    /**
+     * AI 多轮对话滑窗记忆 Key：flashlink:ai:memory:{sessionId}
+     */
+    public static final String AI_MEMORY_KEY = "flashlink:ai:memory:%s";
+
+    /**
+     * AI 对话记忆过期时间（分钟）
+     */
+    public static final long AI_MEMORY_TTL_MINUTES = 30L;
 }
